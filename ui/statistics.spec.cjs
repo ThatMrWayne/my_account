@@ -15,6 +15,7 @@ test('全月統計、退款、未分類及群組分頁保持一致', async ({ pa
   await expect(page.locator('#chart-total')).toHaveText('$1,600');
   await expect(page.locator('#month-total')).toHaveText('$1,500');
   await expect(page.locator('#stats-period')).toHaveText('2025 年 2 月 · 全月 23 筆');
+  await expect(page.locator('#stats-foot')).toBeHidden();
   await expect(group(page, '未分類')).toContainText('6.3%');
   await expect(page.locator('#refund-note')).toContainText('購物 退款 $100');
   await group(page, '餐飲').click();
@@ -25,6 +26,7 @@ test('全月統計、退款、未分類及群組分頁保持一致', async ({ pa
   await expect(page.locator('#chart-total')).toHaveText('$1,600');
   await expect(page.locator('#month-total')).toHaveText('$1,500');
   await page.getByRole('button', { name: '依付款方式' }).click();
+  await expect(page.locator('#stats-foot')).toBeHidden();
   await expect(page.locator('#filter-summary')).toBeHidden();
   await expect(page.locator('#page-info')).toHaveText('第 1 / 2 頁');
   await group(page, '信用卡').click();
@@ -78,6 +80,7 @@ test('重新整理保留群組並更新統計，空資料及全退款不畫負�
   await ledger.success([{ ...base, amount: -300 }]);
   await expect(page.locator('#chart-total')).toHaveText('$0');
   await expect(page.locator('#month-total')).toHaveText('-$300');
+  await expect(page.locator('#stats-foot')).toBeVisible();
   await expect(page.locator('#donut path')).toHaveCount(0);
   await expect(page.locator('#filter-text')).toHaveText('餐飲 · 1 筆 · 淨支出 -$300');
   await expect(page.locator('#refund-note')).toContainText('餐飲 退款 $300');

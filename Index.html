@@ -168,7 +168,7 @@ tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:
         <div id="group-list"></div>
       </div>
     </div>
-    <p class="stats-foot" id="stats-foot"></p>
+    <p class="stats-foot" id="stats-foot" hidden>當月尚無正數支出。</p>
     <p id="refund-note"></p>
   </section>
   <section aria-labelledby="entries">
@@ -449,11 +449,7 @@ function renderStats() {
   byId('group-label').textContent = dimension === 'category' ? '分類' : '付款方式';
   byId('by-category').setAttribute('aria-pressed', dimension === 'category');
   byId('by-payment').setAttribute('aria-pressed', dimension === 'payment');
-  byId('stats-foot').textContent = total
-    ? '本月' + (dimension === 'category' ? '支出最高的分類' : '使用金額最高的付款方式')
-      + '為「' + sorted[0].name + '」，共 ' + currency.format(sorted[0].total)
-      + '（' + (sorted[0].total / total * 100).toFixed(1) + '%）。'
-    : '當月尚無正數支出。';
+  byId('stats-foot').hidden = total > 0;
   byId('refund-note').textContent = '圓餅圖及清單金額以正數支出計算；退款另列，筆數含退款紀錄。'
     + (refunds ? '\n退款／負數調整 ' + currency.format(refunds) + ' · 淨支出 ' + currency.format(total - refunds)
       + '\n' + sorted.filter(group => group.refund).map(group => group.name + ' 退款 ' + currency.format(group.refund)).join('、') : '');
