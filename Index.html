@@ -22,6 +22,9 @@ button:enabled:hover,select:hover,input[type=date]:hover {border-color:#176251}
 button:disabled {background:#edf3ef;color:#657a72;cursor:default}
 #refresh:disabled {cursor:wait}
 .filters {margin:26px 0 16px}
+#month-filter {position:relative;--month-inset:14px}
+#month {-webkit-appearance:none;appearance:none;padding-inline:var(--month-inset) calc(var(--month-inset) + 24px)}
+#month-filter svg {position:absolute;right:var(--month-inset);width:12px;height:8px;pointer-events:none}
 #query-mode {padding:3px;border:1px solid #d4e2dc;border-radius:12px;gap:2px}
 #query-mode label {position:relative}
 #query-mode input {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
@@ -135,6 +138,7 @@ tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:
     <div class="filter-group" id="month-filter">
       <label class="sr-only" for="month">查看月份</label>
       <select id="month" aria-label="選擇月份"></select>
+      <svg aria-hidden="true" viewBox="0 0 12 8"><path d="M1 1.5 6 6.5 11 1.5"/></svg>
     </div>
     <div class="filter-group" id="day-filter" hidden>
       <label class="sr-only" for="day">查看日期</label>
