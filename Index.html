@@ -82,6 +82,42 @@ tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:
   nav {gap:7px}
 }
 [hidden] {display:none!important}
+
+.stats {padding-bottom:24px;margin-bottom:20px}
+.stats-top {display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.stats-sub {font-size:13px;color:#6e8279;margin-top:5px}
+.stat-tabs {display:flex;padding:4px;background:#eef5f1;border-radius:11px;gap:3px}
+.stat-tabs button {border:0;background:transparent;min-height:38px;padding:7px 14px;font-size:14px}
+.stat-tabs button[aria-pressed=true] {background:#176251;color:white;box-shadow:0 2px 4px #17625120}
+.stats-body {display:grid;grid-template-columns:minmax(252px,320px) minmax(0,1fr);gap:36px;align-items:center;padding-top:24px}
+.donut-wrap {position:relative;width:252px;height:252px;margin:4px auto 16px}
+.donut {width:100%;height:100%;border-radius:50%;position:relative}
+.donut-center {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
+.donut-center span {color:#6e8279;font-size:13px}
+.donut-center strong {font-size:clamp(20px,3vw,29px);max-width:170px;overflow-wrap:anywhere;text-align:center;margin-top:4px;font-weight:650;letter-spacing:-1px}
+.group-head,.group-row {display:grid;grid-template-columns:minmax(0,1fr) 90px 58px 44px;align-items:center;gap:10px}
+.group-head {font-size:12px;color:#6e8279;padding-bottom:10px;border-bottom:1px solid #e5eee9}
+.group-row {font-size:14px;padding:14px 0;border-bottom:1px solid #edf2ef}
+.group-head span:not(:first-child),.group-row>*:not(:first-child) {text-align:right}
+.group-row strong {font-size:15px;overflow-wrap:anywhere}
+.stats-body>div:last-child {min-width:0}
+.stats-foot,#refund-note,#filter-text {overflow-wrap:anywhere}
+.group-row .muted {color:#657d71;font-size:13px}
+.group-name {min-width:0;overflow-wrap:anywhere;display:flex;align-items:center;gap:9px}
+.dot {width:10px;height:10px;border-radius:3px;flex-shrink:0}
+.stats-foot {padding:13px 16px;margin-top:22px;border-radius:10px;background:#f2f7f4;color:#48685b;font-size:13px}
+@media(max-width:740px) {.stats-body {grid-template-columns:1fr;gap:22px}.stats-top {align-items:start}.stat-tabs {width:100%}.stat-tabs button {flex:1}.donut-wrap {width:224px;height:224px}.group-head,.group-row {grid-template-columns:minmax(0,1fr) 76px 48px 32px;gap:7px}.group-row {font-size:13px}.stats {padding-top:20px}}
+
+#donut svg {width:100%;height:100%;overflow:visible;stroke:none;fill:none}
+.slice {cursor:pointer;stroke:white;stroke-width:2;transition:opacity .15s}
+.slice[aria-pressed=true] {stroke:#183c34;stroke-width:3}
+.slice:hover,.slice:focus {opacity:.78;outline:none;stroke:#183c34;stroke-width:3}
+.chart-tooltip {position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;background:#183c34;color:white;border-radius:10px;padding:10px 14px;font-size:14px;max-width:100%;width:max-content;white-space:normal;overflow-wrap:anywhere;pointer-events:none;box-shadow:0 5px 18px #183c3428}
+.chart-tooltip strong {display:block;font-size:18px}
+.group-row {width:100%;border-radius:0;border-top:0;border-left:0;border-right:0;background:white;text-align:left}
+.group-row:hover,.group-row[aria-pressed=true] {background:#eef6f1}
+.filter-summary {display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;font-size:14px;color:#48685b}
+#refund-note {white-space:pre-line;margin-top:12px;font-size:13px;color:#6e8279}
 </style>
 </head>
 <body>
@@ -109,6 +145,28 @@ tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:
     <div><span id="total-label">當月支出</span><strong id="month-total"></strong></div>
     <div><span id="count-label">當月筆數</span><strong id="month-count"></strong></div>
   </div>
+  <section class="stats" id="stats" aria-labelledby="stats-title">
+    <div class="stats-top">
+      <div><h2 id="stats-title">月支出統計</h2><p class="stats-sub" id="stats-period"></p></div>
+      <div class="stat-tabs" aria-label="統計分群">
+        <button id="by-category" type="button" aria-pressed="true">依分類</button>
+        <button id="by-payment" type="button" aria-pressed="false">依付款方式</button>
+      </div>
+    </div>
+    <div class="stats-body">
+      <div class="donut-wrap">
+        <div class="donut" id="donut"></div>
+        <div id="chart-tooltip" class="chart-tooltip" role="tooltip" hidden></div>
+        <div class="donut-center"><span>當月支出（未扣退款）</span><strong id="chart-total"></strong></div>
+      </div>
+      <div>
+        <div class="group-head"><span id="group-label">分類</span><span>金額</span><span>占比</span><span>筆數</span></div>
+        <div id="group-list"></div>
+      </div>
+    </div>
+    <p class="stats-foot" id="stats-foot"></p>
+    <p id="refund-note"></p>
+  </section>
   <section aria-labelledby="entries">
     <div class="details-header">
       <h2 id="entries">支出明細</h2>
@@ -119,6 +177,7 @@ tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:
         <button id="next" type="button">下一頁</button>
       </nav>
     </div>
+    <div id="filter-summary" class="filter-summary" hidden><span id="filter-text"></span><button id="clear-group" type="button">清除篩選</button></div>
     <p id="empty" hidden>目前沒有支出紀錄。</p>
     <div id="table-wrap" role="region" aria-label="支出明細表">
       <table role="table">
@@ -143,7 +202,7 @@ let entries = [];
 const pageSize = 15;
 let filteredEntries = [];
 let currentPage = 1;
-function renderEntries() {
+function renderEntries(updateStats = true) {
   const daily = byId('daily').checked;
   byId('month-filter').hidden = daily;
   byId('day-filter').hidden = !daily;
@@ -154,10 +213,15 @@ function renderEntries() {
     : entries.filter(entry => entry.date.slice(0, 7) === monthSelect.value);
   byId('month-total').textContent = currency.format(filteredEntries.reduce((sum, entry) => sum + entry.amount, 0));
   byId('month-count').textContent = filteredEntries.length;
+  if (!daily && selectedGroup !== null) filteredEntries = filteredEntries.filter(entry => groupName(entry, dimension) === selectedGroup);
+  byId('filter-summary').hidden = daily || selectedGroup === null;
+  byId('filter-text').textContent = selectedGroup === null ? '' : selectedGroup + ' · ' + filteredEntries.length + ' 筆 · 淨支出 ' + currency.format(filteredEntries.reduce((s,e)=>s+e.amount,0));
   byId('empty').textContent = daily && !dayInput.value ? '請選擇日期。' : '目前沒有支出紀錄。';
   byId('empty').hidden = filteredEntries.length > 0;
   byId('table-wrap').hidden = filteredEntries.length === 0;
   renderPage(1);
+  if (updateStats) renderStats();
+  updateGroupSelection();
 }
 function categoryIcon(category) {
   const icon = document.createElement('span');
@@ -235,9 +299,179 @@ function load() {
 refresh.addEventListener('click', load);
 byId('previous').addEventListener('click', () => renderPage(currentPage - 1));
 byId('next').addEventListener('click', () => renderPage(currentPage + 1));
-byId('query-mode').addEventListener('change', renderEntries);
-dayInput.addEventListener('input', renderEntries);
-monthSelect.addEventListener('change', renderEntries);
+byId('query-mode').addEventListener('change', () => {selectedGroup=null;renderEntries()});
+dayInput.addEventListener('input', () => renderEntries());
+monthSelect.addEventListener('change', () => {selectedGroup=null;renderEntries()});
+let dimension = 'category';
+let selectedGroup = null;
+const tooltipAmount = new Intl.NumberFormat('en-US', { useGrouping: false, maximumFractionDigits: 2 });
+const palettes = {
+  category: { '餐飲': '#176251', '購物': '#419f8f', '交通': '#e2b65f', '休閒': '#718ab5', '其他': '#b4a0bc', '未分類': '#9aa69f' },
+  payment: { '現金': '#176251', '熊本熊信用卡': '#419f8f', '兆豐信用卡': '#e2b65f', '銀行轉帳': '#718ab5', '未填付款方式': '#9aa69f' }
+};
+function groupName(entry, key) {
+  return String(entry[key] ?? '').trim() || (key === 'category' ? '未分類' : '未填付款方式');
+}
+function groupColor(name) {
+  if (Object.hasOwn(palettes[dimension], name)) return palettes[dimension][name];
+  let hash = 0;
+  for (const character of name) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+  return 'hsl(' + hash % 360 + ' 35% 48%)';
+}
+function groupStats(rows, key) {
+  const groups = new Map();
+  let total = 0;
+  let refunds = 0;
+  for (const entry of rows) {
+    const name = groupName(entry, key);
+    const group = groups.get(name) || { name, total: 0, refund: 0, count: 0 };
+    if (entry.amount < 0) {
+      group.refund -= entry.amount;
+      refunds -= entry.amount;
+    } else {
+      group.total += entry.amount;
+      total += entry.amount;
+    }
+    group.count++;
+    groups.set(name, group);
+  }
+  return { sorted: [...groups.values()].sort((a, b) => b.total - a.total), total, refunds };
+}
+// Two arcs per edge also cover a single group occupying the full circle.
+function ringPath(start, end) {
+  const point = (angle, radius) => [126 + radius * Math.sin(angle), 126 - radius * Math.cos(angle)].join(' ');
+  const middle = (start + end) / 2;
+  return 'M ' + point(start, 121)
+    + ' A 121 121 0 0 1 ' + point(middle, 121)
+    + ' A 121 121 0 0 1 ' + point(end, 121)
+    + ' L ' + point(end, 89)
+    + ' A 89 89 0 0 0 ' + point(middle, 89)
+    + ' A 89 89 0 0 0 ' + point(start, 89) + ' Z';
+}
+function hideTip() {
+  byId('chart-tooltip').hidden = true;
+}
+function showTip(group, total) {
+  const tip = byId('chart-tooltip');
+  const name = document.createElement('span');
+  name.textContent = group.name;
+  const percent = document.createElement('strong');
+  percent.textContent = (group.total / total * 100).toFixed(1) + '% ($' + tooltipAmount.format(group.total) + ')';
+  tip.replaceChildren(name, percent);
+  tip.hidden = false;
+}
+function updateGroupSelection() {
+  for (const element of document.querySelectorAll('[data-group]')) {
+    element.setAttribute('aria-pressed', element.dataset.group === selectedGroup);
+  }
+}
+function selectGroup(name) {
+  selectedGroup = selectedGroup === name ? null : name;
+  // Preserve chart nodes so keyboard focus and pointer events survive filtering.
+  renderEntries(false);
+}
+function createSlice(group, total, start, end) {
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  path.dataset.group = group.name;
+  path.setAttribute('d', ringPath(start, end));
+  path.setAttribute('fill', groupColor(group.name));
+  path.setAttribute('class', 'slice');
+  path.setAttribute('tabindex', '0');
+  path.setAttribute('role', 'button');
+  path.setAttribute('aria-describedby', 'chart-tooltip');
+  path.setAttribute('aria-label', group.name + ' ' + (group.total / total * 100).toFixed(1) + '%，點選篩選明細');
+  path.addEventListener('pointerenter', () => showTip(group, total));
+  path.addEventListener('pointerleave', hideTip);
+  path.addEventListener('focus', () => showTip(group, total));
+  path.addEventListener('blur', hideTip);
+  path.addEventListener('click', () => {
+    selectGroup(group.name);
+    showTip(group, total);
+  });
+  path.addEventListener('keydown', event => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      selectGroup(group.name);
+      showTip(group, total);
+    }
+  });
+  return path;
+}
+function createGroupRow(group, total) {
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'group-row';
+  row.dataset.group = group.name;
+  const name = document.createElement('span');
+  name.className = 'group-name';
+  const dot = document.createElement('i');
+  dot.className = 'dot';
+  dot.style.background = groupColor(group.name);
+  name.append(dot, document.createTextNode(group.name));
+  const amount = document.createElement('strong');
+  amount.textContent = currency.format(group.total);
+  const percent = document.createElement('span');
+  percent.className = 'muted';
+  percent.textContent = (total ? group.total / total * 100 : 0).toFixed(1) + '%';
+  const count = document.createElement('span');
+  count.className = 'muted';
+  count.textContent = group.count;
+  row.append(name, amount, percent, count);
+  row.addEventListener('click', () => selectGroup(group.name));
+  return row;
+}
+function renderStats() {
+  const daily = byId('daily').checked;
+  byId('stats').hidden = daily;
+  hideTip();
+  if (daily) return;
+  const rows = entries.filter(entry => entry.date.slice(0, 7) === monthSelect.value);
+  const { sorted, total, refunds } = groupStats(rows, dimension);
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 252 252');
+  svg.setAttribute('aria-label', '月支出分群圖');
+  let offset = 0;
+  for (const group of sorted) {
+    if (group.total <= 0) continue;
+    const end = offset + group.total / total * Math.PI * 2;
+    svg.append(createSlice(group, total, offset, end));
+    offset = end;
+  }
+  byId('group-list').replaceChildren(...sorted.map(group => createGroupRow(group, total)));
+  byId('donut').replaceChildren(svg);
+  byId('donut').style.background = total ? 'transparent' : '#edf2ef';
+  byId('chart-total').textContent = currency.format(total);
+  byId('stats-period').textContent = monthSelect.selectedOptions[0].textContent + ' · 全月 ' + rows.length + ' 筆';
+  byId('group-label').textContent = dimension === 'category' ? '分類' : '付款方式';
+  byId('by-category').setAttribute('aria-pressed', dimension === 'category');
+  byId('by-payment').setAttribute('aria-pressed', dimension === 'payment');
+  byId('stats-foot').textContent = total
+    ? '本月' + (dimension === 'category' ? '支出最高的分類' : '使用金額最高的付款方式')
+      + '為「' + sorted[0].name + '」，共 ' + currency.format(sorted[0].total)
+      + '（' + (sorted[0].total / total * 100).toFixed(1) + '%）。'
+    : '當月尚無正數支出。';
+  byId('refund-note').textContent = '圓餅圖及清單金額以正數支出計算；退款另列，筆數含退款紀錄。'
+    + (refunds ? '\n退款／負數調整 ' + currency.format(refunds) + ' · 淨支出 ' + currency.format(total - refunds)
+      + '\n' + sorted.filter(group => group.refund).map(group => group.name + ' 退款 ' + currency.format(group.refund)).join('、') : '');
+}
+byId('clear-group').addEventListener('click', () => {
+  selectedGroup = null;
+  hideTip();
+  renderEntries(false);
+});
+for (const [id, value] of [['by-category', 'category'], ['by-payment', 'payment']]) {
+  byId(id).addEventListener('click', () => {
+    dimension = value;
+    selectedGroup = null;
+    renderEntries();
+  });
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') hideTip();
+});
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('#donut')) hideTip();
+});
 load();
 </script>
 </body>
