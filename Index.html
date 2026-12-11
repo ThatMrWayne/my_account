@@ -28,7 +28,7 @@ button:disabled {background:#edf3ef;color:#657a72;cursor:default}
 #query-mode span {display:block;padding:9px 15px;font-size:.93rem;color:#526e65;border-radius:9px}
 #query-mode input:checked + span {background:#176251;color:white}
 #query-mode input:focus-visible + span {outline:3px solid #449d87;outline-offset:2px}
-.sr-only,thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.sr-only {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .summary {position:relative;overflow:hidden;gap:clamp(14px,4vw,44px);margin-bottom:20px;padding:clamp(18px,3vw,32px);border-radius:17px;background:linear-gradient(115deg,#10483e,#227666);color:white}
 .summary::after {content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff38;border-radius:50%;right:-54px;top:-35px;box-shadow:0 0 0 24px #ffffff0c,0 0 0 54px #ffffff0c,0 0 0 90px #ffffff0c}
 .summary>div {min-width:0;overflow-wrap:anywhere}
@@ -38,36 +38,47 @@ button:disabled {background:#edf3ef;color:#657a72;cursor:default}
 #month-total::before {content:"NT"}
 #month-count::after {content:" 筆";font-size:.65em}
 section {background:white;border-radius:17px;padding:20px clamp(14px,3vw,26px) 6px;box-shadow:0 3px 16px #16453706}
-.details-header {padding-bottom:12px;border-bottom:1px solid #e3ede8}
+.details-header {padding-bottom:12px}
 nav,#range {font-size:.86rem;color:#536e65}
 nav button {color:#176251}
 #empty {text-align:center;color:#536e65;padding:36px 0}
-table,tbody {display:block;width:100%}
-#transactions tr {display:grid;align-items:center;grid-template-columns:40px max-content minmax(0,1fr) 16% 16% minmax(90px,18%);grid-template-areas:"icon shop shop category payment amount" "icon date item category payment amount" ". note note note note note";column-gap:12px;padding:15px 0;border-bottom:1px solid #e3ede8}
-#transactions tr:last-child {border:0}
-td {padding:0;overflow-wrap:anywhere;font-size:.87rem;color:#536e65}
-td:nth-child(1) {grid-area:date;font-size:.81rem}
-td:nth-child(2) {grid-area:shop;color:#183c34;font-weight:600;font-size:1rem}
-td:nth-child(3) {grid-area:item;font-size:.81rem}
-td:nth-child(4) {grid-area:category;justify-self:center;background:#e9f5ef;color:#176251;border-radius:6px;padding:4px 10px;font-size:.81rem}
-td:nth-child(5) {grid-area:payment;text-align:center}
-td:nth-child(6) {grid-area:amount;text-align:right;color:#183c34;font-weight:600;font-size:1.06rem}
-td:nth-child(7) {grid-area:note;font-size:.81rem;margin-top:4px;white-space:pre-wrap}
-td:nth-child(7):not(:empty)::before {content:"備註 · "}
-td:empty {display:none}
-td:nth-child(2) {position:relative}
-tr .symbol {position:absolute;left:-52px;top:3px;background:#e9f5ef;color:#176251}
+table {width:100%;border-collapse:collapse;table-layout:fixed}
+th,td {text-align:left;padding:13px 9px;font-size:15px;overflow-wrap:anywhere}
+th {background:#edf6f2;color:#42685d;font-size:14px;font-weight:600;padding-block:11px}
+th:first-child {border-radius:8px 0 0 8px;width:10%}
+th:nth-child(2) {width:22%}
+th:nth-child(3) {width:19%}
+th:nth-child(4) {width:11%}
+th:nth-child(5) {width:14%}
+th:nth-child(6) {width:12%}
+th:last-child {border-radius:0 8px 8px 0}
+tbody tr:not(:last-child) {border-bottom:1px solid #e3ede8}
+td:nth-child(2) {font-weight:600}
+td:nth-child(5),td:nth-child(7) {color:#536e65}
+td:nth-child(6),th:nth-child(6) {text-align:right}
+td:nth-child(6) {font-weight:600;font-size:16px}
+td:nth-child(7),th:nth-child(7) {padding-left:24px;font-size:14px}
+td:nth-child(7) {white-space:pre-wrap}
+tr .symbol {display:inline-flex;width:34px;height:34px;background:#e9f5ef;color:#176251;border-radius:10px;margin-right:10px;vertical-align:middle}
+.tag {display:inline-block;max-width:100%;background:#e9f5ef;color:#176251;border-radius:6px;padding:4px 9px;font-size:13px}
 @media(max-width:740px) {
   #status {order:3;width:100%;margin:0}
   .filters {margin:18px 0 14px;gap:8px}
   #query-mode span {padding:9px 11px}
   select,input[type=date] {padding:8px;font-size:1rem}
   .summary::after {right:-240px}
-  #transactions tr {grid-template-columns:36px max-content minmax(0,1fr) minmax(68px,29%);column-gap:8px;row-gap:2px;grid-template-areas:"icon shop shop amount" "icon date item item" ". category payment payment" ". note note note"}
-  tr .symbol {left:-44px;width:34px;height:34px}
-  td:nth-child(4) {justify-self:start;padding:2px 6px;max-width:90px}
-  td:nth-child(5) {text-align:left;font-size:.81rem}
-  td:nth-child(6) {font-size:1rem}
+  table,thead,tbody {display:block}
+  tr {display:grid;grid-template-columns:max(18%,52px) 1.05fr 1fr;align-items:center}
+  thead tr th:nth-child(n) {width:auto;padding:9px 4px}
+  th:nth-child(n+4) {position:absolute;clip-path:inset(50%);height:1px;overflow:hidden}
+  th:nth-child(3) {border-radius:0 8px 8px 0}
+  tbody tr {padding:10px 0;row-gap:5px}
+  #transactions td {padding:2px 4px;font-size:14px;min-width:0}
+  tr .symbol {display:none}
+  .tag {padding:2px 6px}
+  td:nth-child(7) {grid-column:1/-1}
+  td:nth-child(7):empty {display:none}
+  td:nth-child(7):not(:empty)::before {content:"備註 · "}
   nav {gap:7px}
 }
 [hidden] {display:none!important}
@@ -174,10 +185,16 @@ function renderPage(page) {
   for (const entry of filteredEntries.slice(start, start + pageSize)) {
     const row = document.createElement('tr');
     row.setAttribute('role', 'row');
-    for (const value of [entry.date,entry.merchant,entry.item,entry.category,entry.payment,currency.format(entry.amount),entry.note]) {
+    const date = document.createElement('time');
+    date.dateTime = entry.date;
+    date.textContent = entry.date.slice(5).replace('-', '/');
+    const category = document.createElement('span');
+    if (entry.category !== '') category.className = 'tag';
+    category.textContent = entry.category;
+    for (const value of [date, entry.merchant, entry.item, category, entry.payment, currency.format(entry.amount), entry.note]) {
       const cell = row.insertCell();
       cell.setAttribute('role', 'cell');
-      cell.textContent = value;
+      cell.append(value);
     }
     row.cells[1].prepend(categoryIcon(entry.category));
     fragment.append(row);

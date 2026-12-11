@@ -36,7 +36,7 @@ test('初次載入時停用重新整理，完成後顯示明細', async ({ page,
   await expect(page.getByRole('status')).toContainText('最近讀取（台灣時間）');
   await expectMonth(page, '2025-02', ['晨光早餐店'], '$45');
   await expect(page.getByRole('row').last().getByRole('cell')).toHaveText([
-    '2025-02-01', '晨光早餐店', '蛋餅', '餐飲', '現金', '$45', '加起司'
+    '02/01', '晨光早餐店', '蛋餅', '餐飲', '現金', '$45', '加起司'
   ]);
 });
 
@@ -114,7 +114,7 @@ test('切換月份、查詢方式或日期後回第一頁，單日獨立分頁',
   const day = page.getByLabel('查看日期');
   await day.fill('2025-02-02');
   await expect(info).toHaveText('第 1 / 2 頁');
-  await expect(page.locator('#transactions td:first-child')).toHaveText(Array(15).fill('2025-02-02'));
+  await expect(page.locator('#transactions td:first-child')).toHaveText(Array(15).fill('02/02'));
   await next.click();
   await day.fill('2025-02-03');
   await expect(page.locator('#pagination')).toBeHidden();
@@ -142,7 +142,7 @@ test('依日期精確篩選同日多筆，切回月份時還原月摘要', async
   await day.fill('2025-01-28');
   await expect(page.getByText('當日支出', { exact: true })).toBeVisible();
   await expect(page.getByText('當日筆數', { exact: true })).toBeVisible();
-  await expect(page.locator('#transactions tr td:first-child')).toHaveText(['2025-01-28', '2025-01-28']);
+  await expect(page.locator('#transactions tr td:first-child')).toHaveText(['01/28', '01/28']);
   await expect(page.locator('#transactions tr td:nth-child(2)')).toHaveText(['轉角書店', '紙品小舖']);
   await expect(page.locator('#month-total')).toHaveText('$145.5');
   await expect(page.locator('#month-count')).toHaveText('2');
@@ -197,7 +197,27 @@ test('重新整理失敗時保留前次成功資料與時間', async ({ page, le
   await expect(refresh(page)).toBeEnabled();
 });
 
-test('青綠總覽顯示分類圖示與金額，長備註自動換行', async ({ page, ledger }, testInfo) => {
+test('日期、店家與品項對齊欄名，保留完整日期及所有明細', async ({ page, ledger }) => {
+  await ledger.success(entries);
+  const headers = page.locator('thead th');
+  const cells = page.locator('#transactions tr').first().locator('td');
+  await expect(headers).toHaveText(['日期', '店家／用途', '品項', '分類', '支付方式', '金額', '備註']);
+  await expect(cells.first().locator('time')).toHaveAttribute('datetime', february.date);
+  const mobile = page.viewportSize().width <= 740;
+  let right = 0;
+  for (let i = 0; i < (mobile ? 3 : 7); i++) {
+    const header = await headers.nth(i).boundingBox();
+    const cell = await cells.nth(i).boundingBox();
+    expect(cell.x).toBeCloseTo(header.x, 0);
+    expect(cell.x).toBeGreaterThanOrEqual(right - 0.1);
+    right = cell.x + cell.width;
+  }
+  if (mobile) {
+    expect((await cells.nth(5).boundingBox()).y).toBeGreaterThan((await cells.first().boundingBox()).y);
+  }
+});
+
+test('青綠總覽顯示分類標籤與金額，長備註自動換行', async ({ page, ledger }, testInfo) => {
   await ledger.success(entries);
   await month(page).selectOption('2025-01');
   await expectMonth(page, '2025-01', ['轉角書店', '河岸文具'], '$132.5');
@@ -206,7 +226,8 @@ test('青綠總覽顯示分類圖示與金額，長備註自動換行', async ({
   await ledger.success([{ ...january, note: '跨頁明細測試文字'.repeat(30) }]);
   const region = page.getByRole('region', { name: '支出明細表' });
   await expect(region.getByText('跨頁明細測試文字', { exact: false })).toBeVisible();
-  await expect(region.locator('.symbol svg')).toBeVisible();
+  await expect(region.locator('.tag')).toHaveText('文具');
+  await expect(region.locator('.symbol svg')).toBeVisible({ visible: page.viewportSize().width > 740 });
   await expect(region.getByRole('cell', { name: '$120' })).toBeVisible();
   expect(await region.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await region.evaluate(el => el.clientWidth));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
