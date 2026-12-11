@@ -56,8 +56,70 @@ test('空帳本顯示台北當月、零元及零筆', async ({ page, ledger }) =
   await ledger.success([]);
   await expectMonth(page, '2025-02', [], '$0');
   await expect(month(page).locator('option')).toHaveText(['2025 年 2 月']);
+  await expect(page.locator('#pagination')).toBeHidden();
   await expect(page.getByText('目前沒有支出紀錄。')).toBeVisible();
   await expect(page.getByRole('table')).toBeHidden();
+});
+
+function expenses(date, count) {
+  return Array.from({ length: count }, (_, i) => ({
+    ...february, date, merchant: date + ' 店家 ' + (i + 1), amount: i + 1
+  }));
+}
+
+test('剛好 15 筆時完整顯示，不提供翻頁', async ({ page, ledger }) => {
+  const rows = expenses('2025-02-01', 15);
+  await ledger.success(rows);
+  await expectMonth(page, '2025-02', rows.map(row => row.merchant), '$120');
+  await expect(page.locator('#pagination')).toBeHidden();
+});
+
+test('16 筆分成 15 加 1，往返保留順序與完整摘要', async ({ page, ledger }) => {
+  const rows = expenses('2025-02-01', 16);
+  await ledger.success(rows);
+  const previous = page.getByRole('button', { name: '上一頁' });
+  const next = page.getByRole('button', { name: '下一頁' });
+  const merchants = page.locator('#transactions td:nth-child(2)');
+  const first = rows.slice(0, 15).map(row => row.merchant);
+  await expect(merchants).toHaveText(first);
+  await expect(previous).toBeDisabled();
+  await expect(page.locator('#page-info')).toHaveText('第 1 / 2 頁');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  await next.click();
+  await expect(merchants).toHaveText([rows[15].merchant]);
+  await expect(next).toBeDisabled();
+  await expect(page.locator('#page-info')).toHaveText('第 2 / 2 頁');
+  await expect(page.locator('#month-count')).toHaveText('16');
+  await expect(page.locator('#month-total')).toHaveText('$136');
+  await previous.click();
+  await expect(merchants).toHaveText(first);
+  await expect(page.locator('#month-total')).toHaveText('$136');
+});
+
+test('切換月份、查詢方式或日期後回第一頁，單日獨立分頁', async ({ page, ledger }) => {
+  await ledger.success([...expenses('2025-02-02', 16), ...expenses('2025-02-01', 16), ...expenses('2025-01-28', 16)]);
+  const next = page.getByRole('button', { name: '下一頁' });
+  const info = page.locator('#page-info');
+  await expect(info).toHaveText('第 1 / 3 頁');
+  await next.click();
+  await month(page).selectOption('2025-01');
+  await expect(info).toHaveText('第 1 / 2 頁');
+  await next.click();
+  await page.getByRole('radio', { name: '依日期' }).check();
+  await expect(info).toHaveText('第 1 / 2 頁');
+  await next.click();
+  await expect(page.locator('#transactions td:nth-child(2)')).toHaveText(['2025-02-01 店家 16']);
+  await expect(page.locator('#month-total')).toHaveText('$136');
+  await expect(page.locator('#month-count')).toHaveText('16');
+  const day = page.getByLabel('查看日期');
+  await day.fill('2025-02-02');
+  await expect(info).toHaveText('第 1 / 2 頁');
+  await expect(page.locator('#transactions td:first-child')).toHaveText(Array(15).fill('2025-02-02'));
+  await next.click();
+  await day.fill('2025-02-03');
+  await expect(page.locator('#pagination')).toBeHidden();
+  await expect(page.locator('#transactions tr')).toHaveCount(0);
+  await expect(page.locator('#month-total')).toHaveText('$0');
 });
 
 test('首次讀取失敗時提供重試', async ({ page, ledger }) => {

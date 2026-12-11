@@ -21,6 +21,10 @@ input[type=radio] {accent-color:#244638}
 .summary {background:#e3eddf;padding:1.35rem;border-radius:.75rem;margin:1.5rem 0;justify-content:flex-start;gap:3rem}
 .summary strong {display:block;font-size:1.8rem;margin-top:.3rem}
 section {background:white;border:1px solid #dce5d9;border-radius:.75rem;padding:1.2rem}
+.details-header,nav {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
+nav {font-variant-numeric:tabular-nums}
+nav button {padding:.65rem .8rem}
+nav button:disabled {background:#e8ece5;color:#465d51;opacity:1;cursor:default}
 .scroller {overflow:auto;margin-top:1rem}
 table {width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
 th,td {padding:.8rem .65rem;border-bottom:1px solid #e8ece5;text-align:left}
@@ -52,7 +56,14 @@ th:nth-child(6),td:nth-child(6) {text-align:right}
     <div><span id="count-label">當月筆數</span><strong id="month-count"></strong></div>
   </div>
   <section aria-labelledby="entries">
-    <h2 id="entries">支出明細</h2>
+    <div class="details-header">
+      <h2 id="entries">支出明細</h2>
+      <nav id="pagination" aria-label="支出明細分頁" hidden>
+        <button id="previous" type="button">上一頁</button>
+        <span id="page-info" aria-live="polite"></span>
+        <button id="next" type="button">下一頁</button>
+      </nav>
+    </div>
     <p id="empty" hidden>目前沒有支出紀錄。</p>
     <div id="table-wrap" class="scroller" role="region" aria-label="支出明細表" tabindex="0">
       <table>
@@ -74,17 +85,35 @@ const taipeiDate = new Intl.DateTimeFormat('en-CA', {timeZone:'Asia/Taipei', yea
 dayInput.value = taipeiDate.format(new Date());
 let lastRead = '';
 let entries = [];
+const pageSize = 15;
+let filteredEntries = [];
+let currentPage = 1;
 function renderEntries() {
   const daily = byId('daily').checked;
   byId('month-filter').hidden = daily;
   byId('day-filter').hidden = !daily;
   byId('total-label').textContent = daily ? '當日支出' : '當月支出';
   byId('count-label').textContent = daily ? '當日筆數' : '當月筆數';
-  const visibleEntries = daily
+  filteredEntries = daily
     ? entries.filter(entry => entry.date === dayInput.value)
     : entries.filter(entry => entry.date.slice(0, 7) === monthSelect.value);
+  byId('month-total').textContent = currency.format(filteredEntries.reduce((sum, entry) => sum + entry.amount, 0));
+  byId('month-count').textContent = filteredEntries.length;
+  byId('empty').textContent = daily && !dayInput.value ? '請選擇日期。' : '目前沒有支出紀錄。';
+  byId('empty').hidden = filteredEntries.length > 0;
+  byId('table-wrap').hidden = filteredEntries.length === 0;
+  renderPage(1);
+}
+function renderPage(page) {
+  const pageCount = Math.ceil(filteredEntries.length / pageSize);
+  currentPage = page;
+  byId('pagination').hidden = pageCount <= 1;
+  byId('previous').disabled = page === 1;
+  byId('next').disabled = page >= pageCount;
+  byId('page-info').textContent = pageCount ? '第 ' + page + ' / ' + pageCount + ' 頁' : '';
+  const start = (page - 1) * pageSize;
   const fragment = document.createDocumentFragment();
-  for (const entry of visibleEntries) {
+  for (const entry of filteredEntries.slice(start, start + pageSize)) {
     const row = document.createElement('tr');
     for (const value of [entry.date,entry.merchant,entry.item,entry.category,entry.payment,currency.format(entry.amount),entry.note]) {
       row.insertCell().textContent = value;
@@ -92,11 +121,6 @@ function renderEntries() {
     fragment.append(row);
   }
   byId('transactions').replaceChildren(fragment);
-  byId('month-total').textContent = currency.format(visibleEntries.reduce((sum, entry) => sum + entry.amount, 0));
-  byId('month-count').textContent = visibleEntries.length;
-  byId('empty').textContent = daily && !dayInput.value ? '請選擇日期。' : '目前沒有支出紀錄。';
-  byId('empty').hidden = visibleEntries.length > 0;
-  byId('table-wrap').hidden = visibleEntries.length === 0;
 }
 function render(result) {
   const previousMonth = monthSelect.value;
@@ -130,6 +154,8 @@ function load() {
   google.script.run.withSuccessHandler(render).withFailureHandler(failed).readLedger();
 }
 refresh.addEventListener('click', load);
+byId('previous').addEventListener('click', () => renderPage(currentPage - 1));
+byId('next').addEventListener('click', () => renderPage(currentPage + 1));
 byId('query-mode').addEventListener('change', renderEntries);
 dayInput.addEventListener('input', renderEntries);
 monthSelect.addEventListener('change', renderEntries);
