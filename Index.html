@@ -5,49 +5,92 @@
 <base target="_top">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-:root {font:16px system-ui,sans-serif;color:#203631;background:#f4f6f0}
-body {max-width:1060px;margin:auto;padding:clamp(1rem,5vw,3.5rem)}
-header,.summary {display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
-h1 {margin:0;font-size:clamp(2rem,6vw,3.4rem);letter-spacing:-.06em}
-h2 {margin:0;font-size:1.25rem}
-button {background:#244638;color:white;border:0;padding:.8rem 1.2rem;border-radius:.55rem;font:inherit;cursor:pointer}
-button:disabled {opacity:.65;cursor:wait}
-select,input[type=date] {background:white;color:#203631;border:1px solid #b8c9bb;padding:.7rem .85rem;border-radius:.5rem;font:inherit}
-#status {min-height:1.5em;color:#465d51}
-.filters {display:flex;align-items:center;flex-wrap:wrap;gap:1rem 1.5rem;margin:1.5rem 0 .75rem}
-.filter-group {display:flex;align-items:center;gap:.75rem}
-.filter-group label {padding-block:.35rem}
-input[type=radio] {accent-color:#244638}
-.summary {background:#e3eddf;padding:1.35rem;border-radius:.75rem;margin:1.5rem 0;justify-content:flex-start;gap:3rem}
-.summary strong {display:block;font-size:1.8rem;margin-top:.3rem}
-section {background:white;border:1px solid #dce5d9;border-radius:.75rem;padding:1.2rem}
-.details-header,nav {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem}
-nav {font-variant-numeric:tabular-nums}
-nav button {padding:.65rem .8rem}
-nav button:disabled {background:#e8ece5;color:#465d51;opacity:1;cursor:default}
-.scroller {overflow:auto;margin-top:1rem}
-table {width:100%;border-collapse:collapse;white-space:nowrap;font-variant-numeric:tabular-nums}
-th,td {padding:.8rem .65rem;border-bottom:1px solid #e8ece5;text-align:left}
-th {background:#f5f7f2;font-size:.88rem}
-th:nth-child(6),td:nth-child(6) {text-align:right}
+* {box-sizing:border-box}
+:root {font:16px/1.5 system-ui,sans-serif;color:#183c34;background:#f1f6f3;font-variant-numeric:tabular-nums}
+body {max-width:1080px;margin:auto;padding:clamp(14px,4vw,44px)}
+header,h1,button,.filters,.filter-group,.summary,.details-header,nav,.symbol {display:flex;align-items:center;gap:10px}
+header,.filters,.summary,.details-header,nav {flex-wrap:wrap}
+header,.details-header {justify-content:space-between}
+h1,h2,p {margin:0}
+h1 {font-size:1.4rem;letter-spacing:.03em}
+h2 {font-size:1.08rem}
+svg {width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.symbol {width:38px;height:38px;border-radius:11px;justify-content:center;background:#176251;color:white}
+#status {margin-left:auto;font-size:.82rem;color:#536e65}
+button,select,input[type=date] {font:inherit;font-size:.93rem;color:inherit;background:white;border:1px solid #d4e2dc;border-radius:9px;padding:8px 13px;min-height:44px;cursor:pointer}
+button:enabled:hover,select:hover,input[type=date]:hover {border-color:#176251}
+button:disabled {background:#edf3ef;color:#657a72;cursor:default}
+#refresh:disabled {cursor:wait}
+.filters {margin:26px 0 16px}
+#query-mode {padding:3px;border:1px solid #d4e2dc;border-radius:12px;gap:2px}
+#query-mode label {position:relative}
+#query-mode input {position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:pointer}
+#query-mode span {display:block;padding:9px 15px;font-size:.93rem;color:#526e65;border-radius:9px}
+#query-mode input:checked + span {background:#176251;color:white}
+#query-mode input:focus-visible + span {outline:3px solid #449d87;outline-offset:2px}
+.sr-only,thead {position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.summary {position:relative;overflow:hidden;gap:clamp(14px,4vw,44px);margin-bottom:20px;padding:clamp(18px,3vw,32px);border-radius:17px;background:linear-gradient(115deg,#10483e,#227666);color:white}
+.summary::after {content:"";position:absolute;width:280px;height:280px;border:1px solid #ffffff38;border-radius:50%;right:-54px;top:-35px;box-shadow:0 0 0 24px #ffffff0c,0 0 0 54px #ffffff0c,0 0 0 90px #ffffff0c}
+.summary>div {min-width:0;overflow-wrap:anywhere}
+.summary>div+div {border-left:1px solid #ffffff50;padding-left:clamp(14px,4vw,44px)}
+.summary span {font-size:.9rem;color:#dbf3eb}
+.summary strong {display:block;font-size:clamp(1.45rem,4vw,2.15rem);font-weight:600;letter-spacing:-.03em;margin-top:4px}
+#month-total::before {content:"NT"}
+#month-count::after {content:" 筆";font-size:.65em}
+section {background:white;border-radius:17px;padding:20px clamp(14px,3vw,26px) 6px;box-shadow:0 3px 16px #16453706}
+.details-header {padding-bottom:12px;border-bottom:1px solid #e3ede8}
+nav,#range {font-size:.86rem;color:#536e65}
+nav button {color:#176251}
+#empty {text-align:center;color:#536e65;padding:36px 0}
+table,tbody {display:block;width:100%}
+#transactions tr {display:grid;align-items:center;grid-template-columns:40px max-content minmax(0,1fr) 16% 16% minmax(90px,18%);grid-template-areas:"icon shop shop category payment amount" "icon date item category payment amount" ". note note note note note";column-gap:12px;padding:15px 0;border-bottom:1px solid #e3ede8}
+#transactions tr:last-child {border:0}
+td {padding:0;overflow-wrap:anywhere;font-size:.87rem;color:#536e65}
+td:nth-child(1) {grid-area:date;font-size:.81rem}
+td:nth-child(2) {grid-area:shop;color:#183c34;font-weight:600;font-size:1rem}
+td:nth-child(3) {grid-area:item;font-size:.81rem}
+td:nth-child(4) {grid-area:category;justify-self:center;background:#e9f5ef;color:#176251;border-radius:6px;padding:4px 10px;font-size:.81rem}
+td:nth-child(5) {grid-area:payment;text-align:center}
+td:nth-child(6) {grid-area:amount;text-align:right;color:#183c34;font-weight:600;font-size:1.06rem}
+td:nth-child(7) {grid-area:note;font-size:.81rem;margin-top:4px;white-space:pre-wrap}
+td:nth-child(7):not(:empty)::before {content:"備註 · "}
+td:empty {display:none}
+td:nth-child(2) {position:relative}
+tr .symbol {position:absolute;left:-52px;top:3px;background:#e9f5ef;color:#176251}
+@media(max-width:740px) {
+  #status {order:3;width:100%;margin:0}
+  .filters {margin:18px 0 14px;gap:8px}
+  #query-mode span {padding:9px 11px}
+  select,input[type=date] {padding:8px;font-size:1rem}
+  .summary::after {right:-240px}
+  #transactions tr {grid-template-columns:36px max-content minmax(0,1fr) minmax(68px,29%);column-gap:8px;row-gap:2px;grid-template-areas:"icon shop shop amount" "icon date item item" ". category payment payment" ". note note note"}
+  tr .symbol {left:-44px;width:34px;height:34px}
+  td:nth-child(4) {justify-self:start;padding:2px 6px;max-width:90px}
+  td:nth-child(5) {text-align:left;font-size:.81rem}
+  td:nth-child(6) {font-size:1rem}
+  nav {gap:7px}
+}
 [hidden] {display:none!important}
 </style>
 </head>
 <body>
-<header><h1>個人記帳</h1><button id="refresh" type="button">重新整理</button></header>
-<p id="status" role="status">讀取中…</p>
+<header>
+  <h1><span class="symbol"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 8H5a2 2 0 0 1 0-4h13v4M3 6v12a2 2 0 0 0 2 2h15V8M20 12h-4a2 2 0 0 0 0 4h4"/></svg></span>個人記帳</h1>
+  <p id="status" role="status">讀取中…</p>
+  <button id="refresh" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4v6h-6M3 20v-6h6M21 10a9 9 0 0 0-17-2m-1 6a9 9 0 0 0 17 2"/></svg>重新整理</button>
+</header>
 <main id="results" hidden>
   <div class="filters">
     <div class="filter-group" role="radiogroup" aria-label="查詢方式" id="query-mode">
-      <label><input type="radio" name="period" value="month" checked> 依月份</label>
-      <label><input type="radio" name="period" value="day" id="daily"> 依日期</label>
+      <label><input type="radio" name="period" value="month" checked><span>依月份</span></label>
+      <label><input type="radio" name="period" value="day" id="daily"><span>依日期</span></label>
     </div>
     <div class="filter-group" id="month-filter">
-      <label for="month">查看月份</label>
+      <label class="sr-only" for="month">查看月份</label>
       <select id="month" aria-label="選擇月份"></select>
     </div>
     <div class="filter-group" id="day-filter" hidden>
-      <label for="day">查看日期</label>
+      <label class="sr-only" for="day">查看日期</label>
       <input type="date" id="day">
     </div>
   </div>
@@ -58,6 +101,7 @@ th:nth-child(6),td:nth-child(6) {text-align:right}
   <section aria-labelledby="entries">
     <div class="details-header">
       <h2 id="entries">支出明細</h2>
+      <span id="range"></span>
       <nav id="pagination" aria-label="支出明細分頁" hidden>
         <button id="previous" type="button">上一頁</button>
         <span id="page-info" aria-live="polite"></span>
@@ -65,10 +109,10 @@ th:nth-child(6),td:nth-child(6) {text-align:right}
       </nav>
     </div>
     <p id="empty" hidden>目前沒有支出紀錄。</p>
-    <div id="table-wrap" class="scroller" role="region" aria-label="支出明細表" tabindex="0">
-      <table>
+    <div id="table-wrap" role="region" aria-label="支出明細表">
+      <table role="table">
         <thead><tr><th scope="col">日期</th><th scope="col">店家／用途</th><th scope="col">品項</th><th scope="col">分類</th><th scope="col">支付方式</th><th scope="col">金額</th><th scope="col">備註</th></tr></thead>
-        <tbody id="transactions"></tbody>
+        <tbody id="transactions" role="rowgroup"></tbody>
       </table>
     </div>
   </section>
@@ -104,6 +148,18 @@ function renderEntries() {
   byId('table-wrap').hidden = filteredEntries.length === 0;
   renderPage(1);
 }
+function categoryIcon(category) {
+  const icon = document.createElement('span');
+  icon.className = 'symbol';
+  icon.setAttribute('aria-hidden', 'true');
+  const path = /餐|食|飲/.test(category) ? 'M4 3v6q3 4 6 0V3M7 3v18M19 3q-6 3-5 11h5M19 3v18'
+    : /交通|車/.test(category) ? 'M5 17V5Q5 3 12 3T19 5V17ZM5 10H19M8 14h1m6 0h1M8 17l-3 4m11-4 3 4'
+    : /書|文具|閱讀/.test(category) ? 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14'
+    : /購|日用/.test(category) ? 'M5 8h14l2 13H3ZM9 10V6a3 3 0 0 1 6 0v4'
+    : 'M5 3h14v18l-4-2-3 2-3-2-4 2ZM9 8h6m-6 5h4';
+  icon.innerHTML = '<svg viewBox="0 0 24 24"><path d="' + path + '"/></svg>';
+  return icon;
+}
 function renderPage(page) {
   const pageCount = Math.ceil(filteredEntries.length / pageSize);
   currentPage = page;
@@ -112,12 +168,18 @@ function renderPage(page) {
   byId('next').disabled = page >= pageCount;
   byId('page-info').textContent = pageCount ? '第 ' + page + ' / ' + pageCount + ' 頁' : '';
   const start = (page - 1) * pageSize;
+  byId('range').textContent = pageCount <= 1 ? '共 ' + filteredEntries.length + ' 筆' : '';
+  byId('range').hidden = pageCount > 1;
   const fragment = document.createDocumentFragment();
   for (const entry of filteredEntries.slice(start, start + pageSize)) {
     const row = document.createElement('tr');
+    row.setAttribute('role', 'row');
     for (const value of [entry.date,entry.merchant,entry.item,entry.category,entry.payment,currency.format(entry.amount),entry.note]) {
-      row.insertCell().textContent = value;
+      const cell = row.insertCell();
+      cell.setAttribute('role', 'cell');
+      cell.textContent = value;
     }
+    row.cells[1].prepend(categoryIcon(entry.category));
     fragment.append(row);
   }
   byId('transactions').replaceChildren(fragment);

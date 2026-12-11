@@ -197,7 +197,7 @@ test('重新整理失敗時保留前次成功資料與時間', async ({ page, le
   await expect(refresh(page)).toBeEnabled();
 });
 
-test('篩選與按鈕可操作，寬表格在容器內捲動', async ({ page, ledger }, testInfo) => {
+test('青綠總覽顯示分類圖示與金額，長備註自動換行', async ({ page, ledger }, testInfo) => {
   await ledger.success(entries);
   await month(page).selectOption('2025-01');
   await expectMonth(page, '2025-01', ['轉角書店', '河岸文具'], '$132.5');
@@ -206,10 +206,9 @@ test('篩選與按鈕可操作，寬表格在容器內捲動', async ({ page, le
   await ledger.success([{ ...january, note: '跨頁明細測試文字'.repeat(30) }]);
   const region = page.getByRole('region', { name: '支出明細表' });
   await expect(region.getByText('跨頁明細測試文字', { exact: false })).toBeVisible();
-  expect(await region.evaluate(el => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
-  await region.hover();
-  await page.mouse.wheel(500, 0);
-  await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+  await expect(region.locator('.symbol svg')).toBeVisible();
+  await expect(region.getByRole('cell', { name: '$120' })).toBeVisible();
+  expect(await region.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(await region.evaluate(el => el.clientWidth));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   expect(await page.evaluate(() => window.scrollX)).toBe(0);
 });
